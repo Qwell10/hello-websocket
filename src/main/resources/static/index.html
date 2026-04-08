@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <title>WebSocket playground</title>
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+</head>
+<body>
+<h2>WebSocket playground</h2>
+
+<input type="text" id="zpravaInput" placeholder="Napiš sem zprávu...">
+<button onclick="odeslatZpravu()">Odeslat všem</button>
+
+<h3>Přijaté zprávy:</h3>
+<ul id="seznamZprav"></ul>
+
+<script>
+    // 1. Connect (Připojení k serveru) - Connection Handshake (podání ruky) -> úvodní moment tzv "Tady jsem a chci komunikovat"
+    // Tohle /ws -> v registry.addEndpoint("/ws") v configuraci
+    let socket = new SockJS('/ws');
+    let stompClient = Stomp.over(socket);
+
+    stompClient.connect({}, function (frame) {
+        console.log('Úspěšně připojeno k serveru: ' + frame);
+
+        // 2. Subscribe & Receive (Poslouchání / Odběr)
+        // Musí se shodovat s @SendTo("/topic/messages")
+        stompClient.subscribe('/topic/messages', function (odpovedZeServeru) {
+            // Vezmeme přijatou zprávu a přidáme ji jako odrážku do seznamu
+            let ul = document.getElementById('seznamZprav');
+            let li = document.createElement('li');
+            li.appendChild(document.createTextNode(odpovedZeServeru.body));
+            ul.appendChild(li);
+        });
+    });
+
+    // 3. Send / Publish (Vysílání / Odesílání) - Co dělat, když klikneš na tlačítko
+    function odeslatZpravu() {
+        let textZpravy = document.getElementById('zpravaInput').value;
+
+        // Pošleme text na server.
+        // Musí se shodovat s prefixem "/app" a tvým @MessageMapping("/chat")
+        stompClient.send("/app/chat", {}, textZpravy);
+
+        // Vymažeme políčko, aby se dalo hned psát znovu
+        document.getElementById('zpravaInput').value = '';
+    }
+</script>
+</body>
+</html>
